@@ -1,0 +1,19 @@
+#!/bin/sh
+# © 2026 Game Klondike. All rights reserved.
+# Blocks a push that carries new commits with a wrong author or a tool trace in the message. Canonical copy: GK-Core scripts/git-hooks/.
+BRAND='338345709+gameklondike@users.noreply.github.com'
+PAT='cl''aude|anthr''opic|co-auth''ored-by|generated (with|by)|requested by|🤖'
+zero=0000000000000000000000000000000000000000
+bad=0
+while read lref lsha rref rsha; do
+  [ "$lsha" = "$zero" ] && continue
+  if [ "$rsha" = "$zero" ]; then range="$lsha --not --remotes"; else range="$rsha..$lsha"; fi
+  for c in $(git rev-list $range 2>/dev/null || git rev-list "$lsha" --not --remotes); do
+    ae=$(git log -1 --format=%ae "$c"); ce=$(git log -1 --format=%ce "$c")
+    [ "$ae" = "$BRAND" ] || { echo "pre-push: $(git log -1 --format='%h %an <%ae>' "$c") - author must be $BRAND" >&2; bad=1; }
+    case "$ce" in "$BRAND"|noreply@github.com) ;; *) echo "pre-push: $(git log -1 --format='%h %cn <%ce>' "$c") - committer must be $BRAND" >&2; bad=1;; esac
+    git log -1 --format=%B "$c" | grep -qiE "$PAT" && { echo "pre-push: $(git log -1 --format=%h "$c") - tool trace in the message" >&2; bad=1; }
+  done
+done
+[ $bad = 0 ] || { echo "pre-push: push stopped. Fix the commits (amend / rebase your own unpushed ones)." >&2; exit 1; }
+exit 0

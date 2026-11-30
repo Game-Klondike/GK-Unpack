@@ -1,0 +1,11 @@
+#!/bin/sh
+# © 2026 Game Klondike. All rights reserved.
+# Blocks tool traces in a commit message and a wrong author. Canonical copy: GK-Core scripts/git-hooks/ (install.sh copies it).
+BRAND='338345709+gameklondike@users.noreply.github.com'
+PAT='cl''aude|anthr''opic|co-auth''ored-by|generated (with|by)|requested by|🤖'
+sed '/^#/d' "$1" | grep -qiE "$PAT" && {
+  echo "commit-msg: the message has a tool trace (trailer, Generated with, Requested by). Remove it." >&2; exit 1; }
+ae=$(git var GIT_AUTHOR_IDENT | sed 's/.*<\(.*\)>.*/\1/')
+[ "$ae" = "$BRAND" ] || {
+  echo "commit-msg: author is '$ae', must be $BRAND (git config user.name 'Game Klondike'; git config user.email $BRAND)" >&2; exit 1; }
+exit 0
