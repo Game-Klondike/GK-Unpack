@@ -7,7 +7,7 @@ zero=0000000000000000000000000000000000000000
 bad=0
 while read lref lsha rref rsha; do
   [ "$lsha" = "$zero" ] && continue
-  if [ "$rsha" = "$zero" ]; then range="$lsha --not --remotes"; else range="$rsha..$lsha"; fi
+  range="$lsha --not --remotes" # only commits that no remote branch has yet (merging main into a branch brings main's own merges)
   for c in $(git rev-list $range 2>/dev/null || git rev-list "$lsha" --not --remotes); do
     ae=$(git log -1 --format=%ae "$c"); ce=$(git log -1 --format=%ce "$c")
     [ "$ae" = "$BRAND" ] || { echo "pre-push: $(git log -1 --format='%h %an <%ae>' "$c") - author must be $BRAND" >&2; bad=1; }
